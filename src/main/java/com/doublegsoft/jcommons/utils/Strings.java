@@ -170,7 +170,7 @@ public final class Strings {
             return null;
         }
 
-        byte raw[] = md.digest(); 
+        byte raw[] = md.digest();
         String hash = Base64.getEncoder().encodeToString(raw);
         return hash;
     }
