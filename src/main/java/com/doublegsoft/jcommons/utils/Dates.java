@@ -24,9 +24,8 @@
  */
 package com.doublegsoft.jcommons.utils;
 
-import java.util.Calendar;
-import java.util.Date;
-import java.util.GregorianCalendar;
+import java.sql.Timestamp;
+import java.util.*;
 
 import javax.xml.datatype.DatatypeConfigurationException;
 import javax.xml.datatype.DatatypeFactory;
@@ -43,7 +42,15 @@ import javax.xml.datatype.XMLGregorianCalendar;
 public class Dates {
     
     private static final long ONE_DAY_TIME = 1000 * 60 * 60 * 24;
-    
+
+    public static final long MILLIS_OF_SECOND = 1000;
+
+    public static final long MILLIS_OF_MINUTE = MILLIS_OF_SECOND * 60;
+
+    public static final long MILLIS_OF_HOUR = MILLIS_OF_MINUTE * 60;
+
+    public static final long MILLIS_OF_DAY = MILLIS_OF_HOUR * 24;
+
     /**
      * 
      * 
@@ -216,6 +223,400 @@ public class Dates {
         } catch (DatatypeConfigurationException ex) {
             return null;
         }
+    }
+
+    public static Date valueOf(String str) {
+        Date retVal = null;
+        try {
+            retVal = Timestamp.valueOf(str);
+        } catch (Exception ex) {
+
+        }
+        if (retVal != null) {
+            return retVal;
+        }
+        try {
+            retVal = java.sql.Date.valueOf(str);
+        } catch (Exception ex) {
+
+        }
+        return retVal;
+    }
+
+    /**
+     * Gets the {@link Date} instance with the year, month, day and hour.
+     *
+     * @param year
+     *            the year
+     *
+     * @param month
+     *            the month, one-based
+     *
+     * @param day
+     *            the day of month
+     *
+     * @param hour
+     *            the hour of day
+     *
+     * @return the date
+     */
+    public static Date valueOf(int year, int month, int day, int hour) {
+        Calendar cal = Calendar.getInstance();
+        cal.set(Calendar.YEAR, year);
+        cal.set(Calendar.MONTH, month);
+        cal.set(Calendar.DAY_OF_MONTH, day);
+        cal.set(Calendar.HOUR_OF_DAY, hour);
+        cal.set(Calendar.MINUTE, 0);
+        cal.set(Calendar.SECOND, 0);
+        cal.set(Calendar.MILLISECOND, 0);
+        return cal.getTime();
+    }
+
+    /**
+     * Gets this month {@link Date} object with the given date.
+     *
+     * @param date
+     *            any date
+     *
+     * @return the month {@link Date} object
+     */
+    public static Date month(Date date) {
+        Calendar cal = Calendar.getInstance();
+        cal.setTime(date);
+        cal.set(Calendar.DAY_OF_MONTH, 1);
+        cal.set(Calendar.HOUR_OF_DAY, 0);
+        cal.set(Calendar.MINUTE, 0);
+        cal.set(Calendar.SECOND, 0);
+        cal.set(Calendar.MILLISECOND, 0);
+        return cal.getTime();
+    }
+
+    public static List<Date> monthdays(Date date) {
+        List<Date> retVal = new ArrayList<>();
+        Date first = month(date);
+        Calendar cal = Calendar.getInstance();
+        cal.setTime(first);
+        int last = cal.getActualMaximum(Calendar.DAY_OF_MONTH);
+        for (int i = 0; i < last; i++) {
+            retVal.add(increment(first, Calendar.DATE, i));
+        }
+        return retVal;
+    }
+
+    public static List<Date> weekdays(Date date) {
+        List<Date> retVal = new ArrayList<>();
+        Calendar cal = Calendar.getInstance();
+        cal.setTime(date);
+        cal.set(Calendar.DAY_OF_WEEK, Calendar.MONDAY);
+        for (int i = 0; i < 7; i++) {
+            retVal.add(increment(cal.getTime(), Calendar.DATE, i));
+        }
+        return retVal;
+    }
+
+    /**
+     * Gets the {@link Date} object before the given date.
+     *
+     * @param date
+     *            any date
+     *
+     * @param offset
+     *            the time offset
+     *
+     * @param field
+     *            the time field
+     *
+     * @return the {@link Date} object before the given date
+     */
+    public static Date before(Date date, int offset, int field) {
+        Calendar cal = Calendar.getInstance();
+        cal.setTime(date);
+        cal.add(field, -offset);
+        return cal.getTime();
+    }
+
+    public static String today() {
+        return stringify(new Date(System.currentTimeMillis()));
+    }
+
+    public static String yesterday() {
+        return stringify(increment(new Date(System.currentTimeMillis()), Calendar.DAY_OF_MONTH, -1));
+    }
+
+    /**
+     * It is the default function to convert data to string.
+     *
+     * @param date
+     *            the date
+     *
+     * @return the date string
+     */
+    public static String stringify(Date date) {
+        return stringify(date, Calendar.DATE);
+    }
+
+    /**
+     * Stringifies the given date.
+     * <p>
+     * Example:
+     *
+     * <pre>
+     * {@code
+     * Dates.stringify(Timestamp.valueOf("2017-01-01 12:05:00")); // 2017-01-01
+     * Dates.stringify(Timestamp.valueOf("2017-01-01 12:05:00"), Calendar.YEAR); // 2017
+     * Dates.stringify(Timestamp.valueOf("2017-01-01 12:05:00"), Calendar.MONTH); // 2017-01
+     * Dates.stringify(Timestamp.valueOf("2017-01-01 12:05:00"), Calendar.DATE); // 2017-01-01
+     * Dates.stringify(Timestamp.valueOf("2017-01-01 12:05:00"), Calendar.HOUR); // 2017-01-01 12:00
+     * Dates.stringify(Timestamp.valueOf("2017-01-01 12:05:00"), Calendar.MINUTE); // 2017-01-01 12:05
+     * }
+     * </pre>
+     *
+     * @param date
+     *            the date
+     *
+     * @param field
+     *            the calendar field
+     *
+     * @return the date string
+     *
+     * @see Calendar
+     */
+    public static String stringify(Date date, int field) {
+        Calendar cal = Calendar.getInstance();
+        cal.setTime(date);
+        switch (field) {
+            case Calendar.YEAR:
+                return String.format("%d", cal.get(Calendar.YEAR));
+            case Calendar.MONTH:
+                return String.format("%d-%02d", cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1);
+            case Calendar.DATE:
+                return String.format("%d-%02d-%02d", cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1,
+                    cal.get(Calendar.DAY_OF_MONTH));
+            case Calendar.HOUR_OF_DAY:
+                return String.format("%d-%02d-%02d %02d:00", cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1,
+                    cal.get(Calendar.DAY_OF_MONTH),
+                    cal.get(Calendar.HOUR_OF_DAY));
+            case Calendar.MINUTE:
+                return String.format("%d-%02d-%02d %02d:%02d", cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1,
+                    cal.get(Calendar.DAY_OF_MONTH),
+                    cal.get(Calendar.HOUR_OF_DAY),
+                    cal.get(Calendar.MINUTE));
+            case Calendar.SECOND:
+                return String.format("%d-%02d-%02d %02d:%02d:%02d", cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1,
+                    cal.get(Calendar.DAY_OF_MONTH),
+                    cal.get(Calendar.HOUR_OF_DAY),
+                    cal.get(Calendar.MINUTE),
+                    cal.get(Calendar.SECOND));
+            case Calendar.MILLISECOND:
+                return String.format("%d-%02d-%02d %02d:%02d:%02d.%03d", cal.get(Calendar.YEAR),
+                    cal.get(Calendar.MONTH) + 1,
+                    cal.get(Calendar.DAY_OF_MONTH),
+                    cal.get(Calendar.HOUR_OF_DAY),
+                    cal.get(Calendar.MINUTE),
+                    cal.get(Calendar.SECOND),
+                    cal.get(Calendar.MILLISECOND));
+            default:
+                return String.format("%d-%02d-%02d %02d:00", cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1,
+                    cal.get(Calendar.DAY_OF_MONTH),
+                    cal.get(Calendar.HOUR_OF_DAY));
+        }
+    }
+
+    public static String compact(Date date, int field) {
+        Calendar cal = Calendar.getInstance();
+        cal.setTime(date);
+        switch (field) {
+            case Calendar.YEAR:
+                return String.format("%d", cal.get(Calendar.YEAR));
+            case Calendar.MONTH:
+                return String.format("%d%02d", cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1);
+            case Calendar.DATE:
+                return String.format("%d%02d%02d", cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1,
+                    cal.get(Calendar.DAY_OF_MONTH));
+            case Calendar.HOUR_OF_DAY:
+                return String.format("%d%02d%02d%02d00", cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1,
+                    cal.get(Calendar.DAY_OF_MONTH),
+                    cal.get(Calendar.HOUR_OF_DAY));
+            case Calendar.MINUTE:
+                return String.format("%d%02d%02d%02d%02d", cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1,
+                    cal.get(Calendar.DAY_OF_MONTH),
+                    cal.get(Calendar.HOUR_OF_DAY),
+                    cal.get(Calendar.MINUTE));
+            case Calendar.SECOND:
+                return String.format("%d%02d%02d%02d%02d%02d", cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1,
+                    cal.get(Calendar.DAY_OF_MONTH),
+                    cal.get(Calendar.HOUR_OF_DAY),
+                    cal.get(Calendar.MINUTE),
+                    cal.get(Calendar.SECOND));
+            case Calendar.MILLISECOND:
+                return String.format("%d%02d%02d%02d%02d%02d%03d", cal.get(Calendar.YEAR),
+                    cal.get(Calendar.MONTH) + 1,
+                    cal.get(Calendar.DAY_OF_MONTH),
+                    cal.get(Calendar.HOUR_OF_DAY),
+                    cal.get(Calendar.MINUTE),
+                    cal.get(Calendar.SECOND),
+                    cal.get(Calendar.MILLISECOND));
+            default:
+                return String.format("%d%02d%02d%02d00", cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1,
+                    cal.get(Calendar.DAY_OF_MONTH),
+                    cal.get(Calendar.HOUR_OF_DAY));
+        }
+    }
+
+    /**
+     * Increments the value by the given date.
+     * <p>
+     * Example:
+     *
+     * <pre>
+     * {@code
+     * Dates.zero(Timestamp.valueOf("2017-01-01 12:05:00"), Calendar.HOUR, Calendar.MINUTE); // 2017-01-01 00:00:00
+     * }
+     * </pre>
+     *
+     * @param date
+     *            the date
+     *
+     * @param field
+     *            the calendar field
+     *
+     * @param value
+     *            the operating value, could be negative
+     *
+     * @return the date after being operated
+     */
+    public static Date increment(Date date, int field, int value) {
+        Calendar cal = Calendar.getInstance();
+        cal.setTime(date);
+        cal.add(field, value);
+        return cal.getTime();
+    }
+
+    /**
+     * Fills zero value to the fields of the given date.
+     *
+     * @param date
+     *            the date
+     *
+     * @param fields
+     *            the calendar fields
+     *
+     * @return the zeroed date
+     */
+    public static Date zero(Date date, int... fields) {
+        Calendar cal = Calendar.getInstance();
+        cal.setTime(date);
+        for (int f : fields) {
+            cal.set(f, 0);
+        }
+        return cal.getTime();
+    }
+
+    /**
+     * Gets the calendar field value of the given date.
+     *
+     * @param date
+     *            the date
+     *
+     * @param field
+     *            the calendar field
+     *
+     * @return the time field value
+     */
+    public static int get(Date date, int field) {
+        Calendar cal = Calendar.getInstance();
+        cal.setTime(date);
+        return cal.get(field);
+    }
+
+    /**
+     * Calculates the difference value with two dates and calendar field.
+     *
+     * @param base
+     *            the base date
+     *
+     * @param sub
+     *            the other date
+     *
+     * @param field
+     *            the calendar field
+     *
+     * @return the difference value
+     */
+    public static double diff(Date base, Date sub, int field) {
+        double diff = base.getTime() - sub.getTime();
+        switch (field) {
+            case Calendar.HOUR:
+            case Calendar.HOUR_OF_DAY:
+                return diff / MILLIS_OF_HOUR;
+            case Calendar.SECOND:
+                return diff / MILLIS_OF_SECOND;
+            case Calendar.MINUTE:
+                return diff / MILLIS_OF_MINUTE;
+            case Calendar.DAY_OF_MONTH:
+                return diff / MILLIS_OF_DAY;
+            case Calendar.MILLISECOND:
+            default:
+                return diff;
+        }
+    }
+
+    public static int[] age(Date date) {
+        int years = 0;
+        int months = 0;
+        int days = 0;
+
+        //create calendar object for birth day
+        Calendar birthDay = Calendar.getInstance();
+        birthDay.setTimeInMillis(date.getTime());
+
+        //create calendar object for current day
+        long currentTime = System.currentTimeMillis();
+        Calendar now = Calendar.getInstance();
+        now.setTimeInMillis(currentTime);
+
+        //Get difference between years
+        years = now.get(Calendar.YEAR) - birthDay.get(Calendar.YEAR);
+        int currMonth = now.get(Calendar.MONTH) + 1;
+        int birthMonth = birthDay.get(Calendar.MONTH) + 1;
+
+        //Get difference between months
+        months = currMonth - birthMonth;
+
+        //if month difference is in negative then reduce years by one
+        //and calculate the number of months.
+        if (months < 0)
+        {
+            years--;
+            months = 12 - birthMonth + currMonth;
+            if (now.get(Calendar.DATE) < birthDay.get(Calendar.DATE))
+                months--;
+        } else if (months == 0 && now.get(Calendar.DATE) < birthDay.get(Calendar.DATE))
+        {
+            years--;
+            months = 11;
+        }
+
+        //Calculate the days
+        if (now.get(Calendar.DATE) > birthDay.get(Calendar.DATE))
+            days = now.get(Calendar.DATE) - birthDay.get(Calendar.DATE);
+        else if (now.get(Calendar.DATE) < birthDay.get(Calendar.DATE))
+        {
+            int today = now.get(Calendar.DAY_OF_MONTH);
+            now.add(Calendar.MONTH, -1);
+            days = now.getActualMaximum(Calendar.DAY_OF_MONTH) - birthDay.get(Calendar.DAY_OF_MONTH) + today;
+        }
+        else
+        {
+            days = 0;
+            if (months == 12)
+            {
+                years++;
+                months = 0;
+            }
+        }
+        //Create new Age object
+        return new int[]{days, months, years};
     }
     
     /**

@@ -60,6 +60,31 @@ public final class Strings {
         return str == null || str.trim().length() == 0;
     }
 
+    public static boolean isBlank(String str) {
+        if (str == null || trim(str).isEmpty()) {
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Trims the string. If the string is null, and gets an empty string.
+     *
+     * @param str
+     *          the string to trim
+     *
+     * @return the trimmed string
+     *
+     * @since 2.0
+     */
+    public static String trim(String str) {
+        if (str == null) {
+            return "";
+        }
+        return str.trim();
+    }
+
+
     /**
      * Make first alpabet of the given str lower case.
      *
