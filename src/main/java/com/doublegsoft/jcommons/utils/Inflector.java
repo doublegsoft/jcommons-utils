@@ -157,26 +157,20 @@ public class Inflector {
             return null;
         }
         String wordStr = word.toString().trim();
+        if (wordStr.endsWith("_meta") || wordStr.endsWith("Meta")) {
+            return wordStr + "s";
+        }
         if (wordStr.length() == 0) {
             return wordStr;
         }
         if (isUncountable(wordStr)) {
-            if (wordStr.equals(word)) {
-                return wordStr + "s";
-            }
             return wordStr;
         }
         for (Rule rule : this.plurals) {
             String result = rule.apply(wordStr);
             if (result != null) {
-                if (result.equals(word)) {
-                    return result + "s";
-                }
                 return result;
             }
-        }
-        if (wordStr.equals(word)) {
-            return wordStr + "s";
         }
         return wordStr;
     }
